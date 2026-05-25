@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Pruebas de Telecomunicaciones</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons (UMD) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar para simular Excel */
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 p-4 sm:p-6 md:p-8">
+
+    <!-- Toast de Notificaciones Personalizado (Sin alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg transition-all duration-300 transform translate-y-10 opacity-0 pointer-events-none">
+        <span id="toast-icon"></span>
+        <span id="toast-message" class="text-sm font-medium"></span>
+    </div>
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Cabecera de la aplicación -->
+        <header class="mb-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-5">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="p-2 bg-emerald-600 text-white rounded-lg inline-flex shadow-sm">
+                            <i data-lucide="file-spreadsheet" class="h-6 w-6"></i>
+                        </span>
+                        <h1 class="text-2xl font-bold tracking-tight text-slate-900">
+                            Controlador Inteligente de Pruebas de Red
+                        </h1>
+                    </div>
+                    <p class="text-slate-500 text-sm pl-11">
+                        Registro homologado de aprovisionamiento, planes eSIM y conectividad móvil.
+                    </p>
+                </div>
+                
+                <div class="flex items-center gap-3 pl-11 md:pl-0">
+                    <button
+                        onclick="resetData()"
+                        class="flex items-center gap-2 px-3.5 py-2 text-sm border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 rounded-lg font-medium transition shadow-sm"
+                        title="Restablecer tabla a valores iniciales"
+                    >
+                        <i data-lucide="refresh-cw" class="h-4 w-4"></i>
+                        Restablecer
+                    </button>
+                    <button
+                        onclick="exportCSV()"
+                        class="flex items-center gap-2 px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition shadow-sm"
+                        title="Exportar registros a archivo Excel CSV"
+                    >
+                        <i data-lucide="download" class="h-4 w-4"></i>
+                        Exportar a Excel
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard Superior (Métricas) -->
+        <section class="mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- KPI 1 -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-slate-400 font-medium text-xs tracking-wider uppercase">Total de Pruebas</span>
+                    <span class="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="layers" class="h-5 w-5"></i></span>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="stat-total" class="text-3xl font-bold text-slate-900">0</span>
+                    <span class="text-xs text-slate-500">registradas</span>
+                </div>
+            </div>
+
+            <!-- KPI 2 -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-slate-400 font-medium text-xs tracking-wider uppercase">Tasa de Éxito Global</span>
+                    <span id="stat-exito-container" class="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="check-circle" class="h-5 w-5"></i></span>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="stat-exito" class="text-3xl font-bold text-slate-900">0%</span>
+                    <span class="text-xs text-slate-500">efectividad</span>
+                </div>
+            </div>
+
+            <!-- KPI 3 -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-slate-400 font-medium text-xs tracking-wider uppercase">Perfiles Descargados</span>
+                    <span class="p-2 bg-sky-50 text-sky-600 rounded-lg"><i data-lucide="database" class="h-5 w-5"></i></span>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="stat-perfiles" class="text-3xl font-bold text-slate-900">0</span>
+                    <span id="stat-perfiles-total" class="text-xs text-slate-500">de 0 líneas</span>
+                </div>
+            </div>
+
+            <!-- KPI 4 -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-slate-400 font-medium text-xs tracking-wider uppercase">Conexión Automática</span>
+                    <span class="p-2 bg-purple-50 text-purple-600 rounded-lg"><i data-lucide="wifi" class="h-5 w-5"></i></span>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="stat-autoconn" class="text-3xl font-bold text-slate-900">0</span>
+                    <span class="text-xs text-slate-500">con autoconexión</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filtros y Herramientas -->
+        <section class="mb-6 bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="flex flex-col sm:flex-row gap-3 flex-1">
+                    <!-- Buscador -->
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="absolute left-3 top-2.5 h-4 w-4 text-slate-400"></i>
+                        <input
+                            type="text"
+                            id="search-input"
+                            placeholder="Buscar por Sitio o Número..."
+                            class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
+                            oninput="applyFilters()"
+                        />
+                    </div>
+                    
+                    <!-- Filtro Modalidad -->
+                    <div class="w-full sm:w-48">
+                        <select
+                            id="filter-modalidad"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition cursor-pointer"
+                            onchange="applyFilters()"
+                        >
+                            <option value="Todos">Modalidad: Todas</option>
+                            <option value="Prepago">Prepago</option>
+                            <option value="Pospago">Pospago</option>
+                        </select>
+                    </div>
+
+                    <!-- Filtro Resultado -->
+                    <div class="w-full sm:w-48">
+                        <select
+                            id="filter-resultado"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition cursor-pointer"
+                            onchange="applyFilters()"
+                        >
+                            <option value="Todos">Resultado: Todos</option>
+                            <option value="Exitoso">Exitoso</option>
+                            <option value="Fallido">Fallido</option>
+                            <option value="En Progreso">En Progreso</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <button
+                        onclick="addRow()"
+                        class="w-full lg:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-medium text-sm transition shadow"
+                    >
+                        <i data-lucide="plus" class="h-4 w-4"></i>
+                        Agregar Fila de Prueba
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tabla Principal -->
+        <section class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full table-auto border-collapse text-left text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-xs">
+                            <th class="px-4 py-3.5 min-w-[220px]">Sitio de Pruebas</th>
+                            <th class="px-4 py-3.5 min-w-[150px]">Número Utilizado</th>
+                            <th class="px-4 py-3.5 min-w-[150px]">Plan</th>
+                            <th class="px-4 py-3.5 min-w-[130px]">Modalidad</th>
+                            <th class="px-4 py-3.5 min-w-[110px]">Con Saldo</th>
+                            <th class="px-4 py-3.5 min-w-[260px]">Estatus de Línea</th>
+                            <th class="px-4 py-3.5 min-w-[140px]">Aprovisionamiento</th>
+                            <th class="px-4 py-3.5 min-w-[140px]">Prueba de Conexión</th>
+                            <th class="px-4 py-3.5 min-w-[130px]">¿Auto Conexión?</th>
+                            <th class="px-4 py-3.5 min-w-[130px]">¿Perfil Descargado?</th>
+                            <th class="px-4 py-3.5 min-w-[140px]">Resultado Final</th>
+                            <th class="px-4 py-3.5 min-w-[220px]">Observaciones</th>
+                            <th class="px-4 py-3.5 text-center min-w-[100px] sticky right-0 bg-slate-50 shadow-md">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-slate-200">
+                        <!-- Las filas se renderizan dinámicamente mediante JS -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pie de tabla / Info de conteo -->
+            <div class="bg-slate-50 border-t border-slate-200 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+                <div id="table-count-info">
+                    Mostrando 0 de 0 registros totales.
+                </div>
+                <div class="flex items-center gap-1 text-slate-400">
+                    <i data-lucide="help-circle" class="h-3.5 w-3.5"></i>
+                    <span>Haz clic en cualquier celda para editar el texto o elegir una opción directa.</span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- JavaScript de Control de la Aplicación -->
+    <script>
+        // Datos Iniciales Homologados
+        const INITIAL_DATA = [
+            {
+                id: '1',
+                sitio: 'Laboratorio Central - Mock 1',
+                numero: '+54 11 9876-5432',
+                plan: 'Datos Ilimitados',
+                modalidad: 'Pospago',
+                conSaldo: 'Sí',
+                estatusLinea: 'Activa',
+                aprovisionamiento: 'Exitoso',
+                pruebaConexion: 'Exitosa',
+                conexionAutomatica: 'Sí',
+                perfilDescargado: 'Sí',
+                resultado: 'Exitoso',
+                observacion: 'Prueba inicial en laboratorio completada con éxito.'
+            },
+            {
+                id: '2',
+                sitio: 'Nodo Antena Norte - Sector B',
+                numero: '+54 11 1234-5678',
+                plan: 'Mega Plus',
+                modalidad: 'Prepago',
+                conSaldo: 'No',
+                estatusLinea: 'Suspendida por falta de saldo/pago',
+                aprovisionamiento: 'Exitoso',
+                pruebaConexion: 'Pendiente',
+                conexionAutomatica: 'No',
+                perfilDescargado: 'Sí',
+                resultado: 'En Progreso',
+                observacion: 'Esperando recarga de saldo para verificar conexión de datos.'
+            },
+            {
+                id: '3',
+                sitio: 'Sitio Pruebas Terrestres Oeste',
+                numero: '+54 11 5555-0199',
+                plan: 'Otros',
+                modalidad: 'Prepago',
+                conSaldo: 'Sí',
+                estatusLinea: 'Suspendida voluntaria',
+                aprovisionamiento: 'Fallido',
+                pruebaConexion: 'Fallida',
+                conexionAutomatica: 'No',
+                perfilDescargado: 'No',
+                resultado: 'Fallido',
+                observacion: 'Fallo de aprovisionamiento. Perfil eSIM rechazado por la red.'
+            }
+        ];
+
+        // Estado global de la aplicación
+        let rows = [...INITIAL_DATA];
+
+        // Opciones del Menú de Selección Simple (Dropdowns)
+        const selectOptions = {
+            plan: ['Datos Ilimitados', 'Mega Plus', 'Otros'],
+            modalidad: ['Prepago', 'Pospago'],
+            conSaldo: ['Sí', 'No'],
+            estatusLinea: ['Activa', 'Suspendida por falta de saldo/pago', 'Suspendida voluntaria'],
+            aprovisionamiento: ['Exitoso', 'Fallido', 'Pendiente'],
+            pruebaConexion: ['Exitosa', 'Fallida', 'Pendiente', 'No realizada'],
+            conexionAutomatica: ['Sí', 'No'],
+            perfilDescargado: ['Sí', 'No'],
+            resultado: ['Exitoso', 'Fallido', 'En Progreso']
+        };
+
+        // Inicialización al cargar la ventana
+        window.onload = function() {
+            renderApp();
+            lucide.createIcons();
+        };
+
+        // Mostrar Toast de Notificación Inteligente
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastIcon = document.getElementById('toast-icon');
+            const toastMessage = document.getElementById('toast-message');
+
+            toastMessage.textContent = message;
+
+            // Limpieza de clases anteriores
+            toast.className = "fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg transition-all duration-300 transform translate-y-0 opacity-100";
+            
+            if (type === 'success') {
+                toast.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+                toastIcon.innerHTML = '<i data-lucide="check-circle" class="h-5 w-5 text-emerald-600"></i>';
+            } else if (type === 'error') {
+                toast.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+                toastIcon.innerHTML = '<i data-lucide="x-circle" class="h-5 w-5 text-rose-600"></i>';
+            } else {
+                toast.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
+                toastIcon.innerHTML = '<i data-lucide="alert-circle" class="h-5 w-5 text-blue-600"></i>';
+            }
+
+            lucide.createIcons();
+
+            // Desaparecer después de 3 segundos
+            setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        // Obtener los estilos Tailwind CSS para los Badges basados en el valor seleccionado
+        function getBadgeStyle(val) {
+            const normalVal = val ? val.toLowerCase() : '';
+            if (['sí', 'si', 'exitoso', 'exitosa', 'activa', 'datos ilimitados'].includes(normalVal)) {
+                return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+            }
+            if (['no', 'fallido', 'fallida', 'suspendida por falta de saldo/pago'].includes(normalVal)) {
+                return 'bg-rose-50 text-rose-700 border-rose-200';
+            }
+            if (['pendiente', 'en progreso', 'suspendida voluntaria'].includes(normalVal)) {
+                return 'bg-amber-50 text-amber-700 border-amber-200';
+            }
+            if (['pospago', 'mega plus'].includes(normalVal)) {
+                return 'bg-sky-50 text-sky-700 border-sky-200';
+            }
+            if (['prepago'].includes(normalVal)) {
+                return 'bg-purple-50 text-purple-700 border-purple-200';
+            }
+            return 'bg-slate-50 text-slate-600 border-slate-200';
+        }
+
+        // Generar lista desplegable de selección simple <select>
+        function generateDropdownHTML(rowId, field, currentValue) {
+            const opts = selectOptions[field];
+            const badgeClass = getBadgeStyle(currentValue);
+
+            let optionsHTML = opts.map(opt => {
+                const selectedAttr = opt === currentValue ? 'selected' : '';
+                return `<option value="${opt}" ${selectedAttr} class="bg-white text-slate-800 font-normal">${opt}</option>`;
+            }).join('');
+
+            return `
+                <select
+                    onchange="updateCell('${rowId}', '${field}', this.value)"
+                    class="w-full py-1 px-2.5 rounded-lg border text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer ${badgeClass}"
+                >
+                    ${optionsHTML}
+                </select>
+            `;
+        }
+
+        // Modificar una celda de manera dinámica
+        function updateCell(id, field, value) {
+            rows = rows.map(row => {
+                if (row.id === id) {
+                    let updatedRow = { ...row, [field]: value };
+
+                    // Regla automática de ayuda inteligente de flujo
+                    if (field === 'aprovisionamiento' || field === 'pruebaConexion' || field === 'perfilDescargado') {
+                        const isApprovOk = field === 'aprovisionamiento' ? value === 'Exitoso' : row.aprovisionamiento === 'Exitoso';
+                        const isConnOk = field === 'pruebaConexion' ? value === 'Exitosa' : row.pruebaConexion === 'Exitosa';
+                        const isProfileOk = field === 'perfilDescargado' ? value === 'Sí' : row.perfilDescargado === 'Sí';
+                        
+                        if (isApprovOk && isConnOk && isProfileOk) {
+                            updatedRow.resultado = 'Exitoso';
+                        } else if (value === 'Fallido' || value === 'Fallida' || (field === 'perfilDescargado' && value === 'No')) {
+                            updatedRow.resultado = 'Fallido';
+                        }
+                    }
+                    return updatedRow;
+                }
+                return row;
+            });
+
+            renderApp();
+        }
+
+        // Agregar una nueva fila vacía
+        function addRow() {
+            const newRow = {
+                id: Date.now().toString(),
+                sitio: `Nuevo Sitio de Pruebas ${rows.length + 1}`,
+                numero: '',
+                plan: 'Datos Ilimitados',
+                modalidad: 'Prepago',
+                conSaldo: 'No',
+                estatusLinea: 'Activa',
+                aprovisionamiento: 'Pendiente',
+                pruebaConexion: 'Pendiente',
+                conexionAutomatica: 'No',
+                perfilDescargado: 'No',
+                resultado: 'En Progreso',
+                observacion: ''
+            };
+            rows = [newRow, ...rows];
+            renderApp();
+            showToast('Nueva fila de prueba agregada', 'success');
+        }
+
+        // Duplicar fila existente
+        function duplicateRow(id) {
+            const targetRow = rows.find(r => r.id === id);
+            if (targetRow) {
+                const duplicated = {
+                    ...targetRow,
+                    id: Date.now().toString(),
+                    sitio: `${targetRow.sitio} (Copia)`,
+                    numero: targetRow.numero ? `${targetRow.numero} - Copia` : ''
+                };
+                rows = [duplicated, ...rows];
+                renderApp();
+                showToast('Prueba duplicada correctamente', 'success');
+            }
+        }
+
+        // Eliminar fila
+        function deleteRow(id) {
+            rows = rows.filter(r => r.id !== id);
+            renderApp();
+            showToast('Registro de prueba eliminado', 'info');
+        }
+
+        // Restablecer datos de inicio
+        function resetData() {
+            rows = [...INITIAL_DATA];
+            document.getElementById('search-input').value = '';
+            document.getElementById('filter-modalidad').value = 'Todos';
+            document.getElementById('filter-resultado').value = 'Todos';
+            renderApp();
+            showToast('Tabla restablecida a los valores iniciales', 'info');
+        }
+
+        // Obtener datos filtrados
+        function getFilteredRows() {
+            const searchQuery = document.getElementById('search-input').value.toLowerCase();
+            const filterModalidad = document.getElementById('filter-modalidad').value;
+            const filterResultado = document.getElementById('filter-resultado').value;
+
+            return rows.filter(row => {
+                const matchSearch = 
+                    row.sitio.toLowerCase().includes(searchQuery) ||
+                    row.numero.toLowerCase().includes(searchQuery);
+                
+                const matchModalidad = filterModalidad === 'Todos' || row.modalidad === filterModalidad;
+                const matchResultado = filterResultado === 'Todos' || row.resultado === filterResultado;
+
+                return matchSearch && matchModalidad && matchResultado;
+            });
+        }
+
+        // Aplicar filtros de la barra de búsqueda superior
+        function applyFilters() {
+            renderTableOnly();
+        }
+
+        // Calcular y actualizar Dashboard de KPIs
+        function renderKPIs() {
+            const total = rows.length;
+            const exitosas = rows.filter(r => r.resultado === 'Exitoso').length;
+            const conPerfil = rows.filter(r => r.perfilDescargado === 'Sí').length;
+            const autoConn = rows.filter(r => r.conexionAutomatica === 'Sí').length;
+
+            const porcentajeExito = total > 0 ? Math.round((exitosas / total) * 100) : 0;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-exito').textContent = `${porcentajeExito}%`;
+            document.getElementById('stat-perfiles').textContent = conPerfil;
+            document.getElementById('stat-perfiles-total').textContent = `de ${total} líneas`;
+            document.getElementById('stat-autoconn').textContent = autoConn;
+
+            // Estilo dinámico de la tasa de éxito
+            const exitoContainer = document.getElementById('stat-exito-container');
+            if (porcentajeExito > 70) {
+                exitoContainer.className = "p-2 bg-emerald-50 text-emerald-600 rounded-lg";
+            } else {
+                exitoContainer.className = "p-2 bg-amber-50 text-amber-600 rounded-lg";
+            }
+        }
+
+        // Renderizar únicamente la sección de la tabla
+        function renderTableOnly() {
+            const tableBody = document.getElementById('table-body');
+            const filtered = getFilteredRows();
+
+            if (filtered.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colSpan="13" class="px-4 py-12 text-center text-slate-400">
+                            <div class="flex flex-col items-center justify-center gap-2">
+                                <i data-lucide="alert-circle" class="h-8 w-8 text-slate-300"></i>
+                                <p class="font-medium text-slate-500">Ningún dato coincide con los filtros aplicados</p>
+                                <button
+                                    onclick="resetData()"
+                                    class="mt-2 text-xs text-emerald-600 hover:text-emerald-700 underline font-medium"
+                                >
+                                    Limpiar todos los filtros
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                lucide.createIcons();
+                document.getElementById('table-count-info').innerHTML = `Mostrando <span class="font-semibold text-slate-700">0</span> de <span class="font-semibold text-slate-700">${rows.length}</span> registros totales.`;
+                return;
+            }
+
+            let rowsHTML = filtered.map(row => {
+                return `
+                    <tr class="hover:bg-slate-50/70 transition group">
+                        <!-- Sitio de Pruebas -->
+                        <td class="px-4 py-3">
+                            <input
+                                type="text"
+                                value="${row.sitio}"
+                                onchange="updateCell('${row.id}', 'sitio', this.value)"
+                                class="w-full bg-transparent border-0 focus:border-b focus:border-emerald-500 focus:ring-0 p-1 font-medium text-slate-800 rounded transition hover:bg-slate-100/50"
+                                placeholder="Ingresa el sitio"
+                            />
+                        </td>
+
+                        <!-- Número Utilizado -->
+                        <td class="px-4 py-3">
+                            <input
+                                type="text"
+                                value="${row.numero}"
+                                onchange="updateCell('${row.id}', 'numero', this.value)"
+                                class="w-full bg-transparent border-0 focus:border-b focus:border-emerald-500 focus:ring-0 p-1 text-slate-700 font-mono text-xs rounded transition hover:bg-slate-100/50"
+                                placeholder="+00 0000-0000"
+                            />
+                        </td>
+
+                        <!-- Plan -->
+                        <td class="px-4 py-3">
+                            ${generateDropdownHTML(row.id, 'plan', row.plan)}
+                        </td>
+
+                        <!-- Modalidad -->
+                        <td class="px-4 py-3">
+                            ${generateDropdownHTML(row.id, 'modalidad', row.modalidad)}
+                        </td>
+
+                        <!-- Con Saldo -->
+                        <td class="px-4 py-3">
+                            ${generateDropdownHTML(row.id, 'conSaldo', row.conSaldo)}
+                        </td>
+
+                        <!-- Estatus de Línea -->
+                        <td class="px-4 py-3">
+                            ${generateDropdownHTML(row.id, 'estatusLinea', row.estatusLinea)}
+                        </td>
+
+                        <!-- Aprovisionamiento -->
+                        <td class="px-4 py-3">
+                            ${generateDropdownHTML(row.id, 'aprovisionamiento', row.aprovisionamiento)}
+                        </td>
+
+                        <!-- Prueba de Conexión -->
+                        <td class="px-4 py-3">
+                            ${generateDropdownHTML(row.id, 'pruebaConexion', row.pruebaConexion)}
+                        </td>
+
+                        <!-- Conexión Automática? -->
+                        <td class="px-4 py-3">
+                            ${generateDropdownHTML(row.id, 'conexionAutomatica', row.conexionAutomatica)}
+                        </td>
+
+                        <!-- Perfil Descargado? -->
+                        <td class="px-4 py-3">
+                            ${generateDropdownHTML(row.id, 'perfilDescargado', row.perfilDescargado)}
+                        </td>
+
+                        <!-- Resultado Final -->
+                        <td class="px-4 py-3 font-semibold">
+                            ${generateDropdownHTML(row.id, 'resultado', row.resultado)}
+                        </td>
+
+                        <!-- Observaciones -->
+                        <td class="px-4 py-3">
+                            <input
+                                type="text"
+                                value="${row.observacion || ''}"
+                                onchange="updateCell('${row.id}', 'observacion', this.value)"
+                                class="w-full bg-transparent border-0 focus:border-b focus:border-emerald-500 focus:ring-0 p-1 text-slate-700 text-xs rounded transition hover:bg-slate-100/50"
+                                placeholder="Añadir comentarios o notas..."
+                            />
+                        </td>
+
+                        <!-- Acciones -->
+                        <td class="px-4 py-3 text-center sticky right-0 bg-white group-hover:bg-slate-50/70 transition border-l border-slate-100 shadow-md">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <button
+                                    onclick="duplicateRow('${row.id}')"
+                                    title="Duplicar Registro"
+                                    class="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded transition"
+                                >
+                                    <i data-lucide="copy" class="h-4 w-4"></i>
+                                </button>
+                                <button
+                                    onclick="deleteRow('${row.id}')"
+                                    title="Eliminar Registro"
+                                    class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition"
+                                >
+                                    <i data-lucide="trash-2" class="h-4 w-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            tableBody.innerHTML = rowsHTML;
+            document.getElementById('table-count-info').innerHTML = `Mostrando <span class="font-semibold text-slate-700">${filtered.length}</span> de <span class="font-semibold text-slate-700">${rows.length}</span> registros totales.`;
+            lucide.createIcons();
+        }
+
+        // Renderizado global
+        function renderApp() {
+            renderKPIs();
+            renderTableOnly();
+        }
+
+        // Descarga de archivo CSV (Formato compatible con Excel - punto y coma)
+        function exportCSV() {
+            if (rows.length === 0) {
+                showToast('No hay datos para exportar', 'error');
+                return;
+            }
+
+            // Cabeceras exactas en español
+            const headers = [
+                'Sitio de pruebas',
+                'Numero utilizado',
+                'Plan contratado',
+                'Modalidad (Prepago / Pospago)',
+                'Con saldo (Si / No)',
+                'Estatus de la linea',
+                'Aprovisionamiento',
+                'Prueba de Conexion',
+                'Conexion automatica?',
+                'Perfil descargado?',
+                'Resultado de la prueba',
+                'Observaciones'
+            ];
+
+            const csvContent = [
+                headers.join(';'), // Usamos punto y coma para compatibilidad en sistemas en español
+                ...rows.map(row => [
+                    `"${row.sitio.replace(/"/g, '""')}"`,
+                    `"${row.numero.replace(/"/g, '""')}"`,
+                    `"${row.plan}"`,
+                    `"${row.modalidad}"`,
+                    `"${row.conSaldo}"`,
+                    `"${row.estatusLinea}"`,
+                    `"${row.aprovisionamiento}"`,
+                    `"${row.pruebaConexion}"`,
+                    `"${row.conexionAutomatica}"`,
+                    `"${row.perfilDescargado}"`,
+                    `"${row.resultado}"`,
+                    `"${(row.observacion || '').replace(/"/g, '""')}"`
+                ].join(';'))
+            ].join('\n');
+
+            // UTF-8 BOM para evitar problemas de caracteres en Excel
+            const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'Control_Pruebas_Lineas.csv');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Archivo CSV descargado correctamente', 'success');
+        }
+    </script>
+</body>
+</html>
